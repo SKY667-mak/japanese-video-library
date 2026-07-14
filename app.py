@@ -762,7 +762,70 @@ def edit_page():
             shutil.rmtree(folder)
             st.success(f"已删除素材：{selected_name}。请刷新页面。")
 
+def dictation_module(selected_folder: Path):
+    dictation_path = selected_folder / "dictation.md"
+    storage_key = "dictation_text_" + selected_folder.name
 
+    if storage_key not in st.session_state:
+        if dictation_path.exists():
+            st.session_state[storage_key] = read_text(dictation_path)
+        else:
+            st.session_state[storage_key] = ""
+
+    st.markdown("---")
+    st.markdown("## 精听练习")
+
+    st.caption("把你听到的内容写在这里。支持红字、删除线、字体大小和颜色。")
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    with col1:
+        if st.button("红字", key="insert_red_" + selected_folder.name):
+            st.session_state[storage_key] += '\n<span style="color:red">这里写红字</span>\n'
+
+    with col2:
+        if st.button("删除线", key="insert_strike_" + selected_folder.name):
+            st.session_state[storage_key] += "\n~~这里写删除线~~\n"
+
+    with col3:
+        if st.button("大字", key="insert_large_" + selected_folder.name):
+            st.session_state[storage_key] += '\n<span style="font-size:24px">这里写大字</span>\n'
+
+    with col4:
+        if st.button("蓝字", key="insert_blue_" + selected_folder.name):
+            st.session_state[storage_key] += '\n<span style="color:blue">这里写蓝字</span>\n'
+
+    st.text_area(
+        "精听输入栏",
+        key=storage_key,
+        height=260,
+        placeholder="这里输入你听到的日语内容。"
+    )
+
+    save_col, clear_col = st.columns(2)
+
+    with save_col:
+        if st.button("保存精听内容", key="save_dictation_" + selected_folder.name):
+            dictation_path.write_text(st.session_state[storage_key], encoding="utf-8")
+            st.success("已保存。")
+
+    with clear_col:
+        if st.button("清空", key="clear_dictation_" + selected_folder.name):
+            st.session_state[storage_key] = ""
+            dictation_path.write_text("", encoding="utf-8")
+            st.rerun()
+
+    if st.session_state[storage_key].strip():
+        st.markdown("### 预览")
+        st.markdown(st.session_state[storage_key], unsafe_allow_html=True)
+
+    with st.expander("格式示例"):
+        st.markdown(
+            """
+红字：
+
+```html
+<span style="color:red">这里是红字</span>
 
 def library_page():
     materials = list_materials()
@@ -823,7 +886,7 @@ def library_page():
         st.markdown(current_note)
 
 
-
+    dictation_module(selected_folder)
 
 def main():
     st.set_page_config(
